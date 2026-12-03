@@ -3,7 +3,9 @@
 set -euo pipefail
 
 dir="$(cd "$(dirname "$0")" && pwd)"
-target="$HOME/Library/Input Methods"
+# 装在 ~/Library 的输入法在安全输入打开时会被系统置灰，所以装到 /Library（需要管理员密码）
+target="/Library/Input Methods"
+old="$HOME/Library/Input Methods/Zyo.app"
 
 if [[ "$(uname -m)" != "arm64" ]]; then
     echo "只支持 Apple Silicon Mac" >&2
@@ -19,9 +21,14 @@ fi
 xattr -dr com.apple.quarantine "$dir"
 
 killall Zyo 2>/dev/null || true
-mkdir -p "$target"
-rm -rf "$target/Zyo.app"
-cp -R "$dir/Zyo.app" "$target/"
+sudo mkdir -p "$target"
+sudo rm -rf "$target/Zyo.app"
+sudo cp -R "$dir/Zyo.app" "$target/"
+moved=false
+if [[ -d "$old" ]]; then
+    rm -rf "$old"
+    moved=true
+fi
 "$dir/register" "$target/Zyo.app"
 
 cat <<'EOF'
@@ -34,3 +41,8 @@ cat <<'EOF'
 首次切换到字游时会部署词库，几秒内打字会提示「词库部署中」。
 如果输入法列表里找不到字游，注销重新登录一次。
 EOF
+
+if $moved; then
+    echo
+    echo "已删除旧版（~/Library/Input Methods/Zyo.app）。请注销重新登录一次，之后字游在安全输入时才不会变灰。"
+fi

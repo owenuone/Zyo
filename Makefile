@@ -1,6 +1,8 @@
 APP_NAME    := Zyo
 APP         := build/$(APP_NAME).app
-INSTALL_DIR := $(HOME)/Library/Input Methods
+# 装在 ~/Library 的输入法在安全输入（Secure Input）打开时会被系统置灰，必须装到 /Library
+INSTALL_DIR := /Library/Input Methods
+OLD_INSTALL_DIR := $(HOME)/Library/Input Methods
 RIME_USER   := $(HOME)/Library/Application Support/Zyo/rime
 # CLT 27.0（2026-10）的 SDK 把 SwiftUI @State 改成宏，却没带 SwiftUIMacros 插件，编译失败；暂用 26.5 SDK（CLT 27.2 仍未修复，2026-11-05 验证）
 SDK_26_5    := /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
@@ -92,9 +94,10 @@ build: $(RIME_ICE) $(WUBI) $(WUBI98) $(WUBI06)
 
 install: build
 	-killall $(APP_NAME) 2>/dev/null
-	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
-	mkdir -p "$(INSTALL_DIR)"
-	cp -R $(APP) "$(INSTALL_DIR)/"
+	sudo rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
+	sudo mkdir -p "$(INSTALL_DIR)"
+	sudo cp -R $(APP) "$(INSTALL_DIR)/"
+	rm -rf "$(OLD_INSTALL_DIR)/$(APP_NAME).app"
 	swift Scripts/register.swift "$(INSTALL_DIR)/$(APP_NAME).app"
 	@# 预先编译词库，首次切换到输入法时无需等待部署
 	mkdir -p "$(RIME_USER)"
@@ -115,7 +118,8 @@ dist: build $(LIBRIME)
 
 uninstall:
 	-killall $(APP_NAME) 2>/dev/null
-	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
+	sudo rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
+	rm -rf "$(OLD_INSTALL_DIR)/$(APP_NAME).app"
 
 log:
 	log stream --level debug --predicate 'subsystem == "com.owen.inputmethod.Zyo"'

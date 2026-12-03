@@ -43,6 +43,7 @@
    ```bash
    bash install.sh
    ```
+   字游会装到 `/Library/Input Methods`，需要输入管理员密码。从 0.1.1 及更早版本升级的，装完后注销重新登录一次
 3. **添加输入法**：系统设置 → 键盘 → 输入法 → 编辑 → `+` → 简体中文 → **字游**（英文系统下显示为 Zyo）
 4. **下载离线语言包**：菜单栏输入法图标 → 设置… → 翻译语言，点击「下载」
 
@@ -83,7 +84,7 @@
 ## 卸载
 
 ```bash
-killall Zyo; rm -rf ~/Library/Input\ Methods/Zyo.app
+killall Zyo; sudo rm -rf /Library/Input\ Methods/Zyo.app
 rm -rf ~/Library/Application\ Support/Zyo ~/Library/Logs/Zyo
 ```
 
@@ -100,7 +101,7 @@ cd Zyo
 make install
 ```
 
-`make install` 会下载雾凇拼音和五笔词库、编译、安装到 `~/Library/Input Methods/`，并预先编译词库。
+`make install` 会下载雾凇拼音和五笔词库、编译、安装到 `/Library/Input Methods/`（需要管理员密码），并预先编译词库。
 
 ```bash
 make build      # 编译并组装 build/Zyo.app
