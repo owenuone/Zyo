@@ -5,6 +5,11 @@ guard let connectionName = Bundle.main.infoDictionary?["InputMethodConnectionNam
     fatalError("Info.plist 缺少 InputMethodConnectionName")
 }
 
+if CommandLine.arguments.contains("--deploy") {
+    let ok = MainActor.assumeIsolated { RimeRuntime.shared.deployInForeground() }
+    exit(ok ? 0 : 1)
+}
+
 MainActor.assumeIsolated { RimeRuntime.shared.start() }
 let server = IMKServer(name: connectionName, bundleIdentifier: Bundle.main.bundleIdentifier)
 log.info("Zyo 已启动")

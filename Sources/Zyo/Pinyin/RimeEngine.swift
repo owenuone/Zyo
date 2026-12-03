@@ -27,10 +27,29 @@ final class RimeRuntime {
     func start() {
         guard !started else { return }
         started = true
+        guard initialize() else { return }
 
+        guard rimeAPI.start_maintenance(1) != 0 else {
+            isReady = true
+            return
+        }
+        Task { await finishMaintenance() }
+    }
+
+    /// 命令行 `Zyo --deploy`：在前台编译词库后返回，install.sh 安装时调用，首次切换到字游时就不用等部署
+    func deployInForeground() -> Bool {
+        guard initialize() else { return false }
+        if rimeAPI.start_maintenance(1) != 0 {
+            rimeAPI.join_maintenance_thread()
+        }
+        rimeAPI.finalize()
+        return true
+    }
+
+    private func initialize() -> Bool {
         guard let resources = Bundle.main.resourceURL else {
             log.error("找不到 App 资源目录，rime 未启动")
-            return
+            return false
         }
         let sharedData = resources.appendingPathComponent("rime-data", isDirectory: true)
         let logDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Zyo")
@@ -41,7 +60,7 @@ final class RimeRuntime {
             DictionaryUpdater.removeStaleDictionaries()
         } catch {
             log.error("准备 rime 目录失败: \(error.localizedDescription, privacy: .public)")
-            return
+            return false
         }
 
         // traits 中的字符串在进程生命周期内只设置一次，strdup 不释放
@@ -60,12 +79,7 @@ final class RimeRuntime {
         rimeAPI.setup(&traits)
         rimeAPI.initialize(&traits)
         initialized = true
-
-        guard rimeAPI.start_maintenance(1) != 0 else {
-            isReady = true
-            return
-        }
-        Task { await finishMaintenance() }
+        return true
     }
 
     /// 词典文件变化后重新部署。已有 session 会被清掉，RimeEngine 下次按键时重建

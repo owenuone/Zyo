@@ -29,6 +29,9 @@ if [[ -d "$old" ]]; then
     rm -rf "$old"
     moved=true
 fi
+echo "正在编译词库，约 10 秒…"
+# 以当前用户身份运行，词库编译到 ~/Library/Application Support/Zyo；失败不影响安装，首次切换到字游时会再部署；插件的 glog 会打到 stderr，屏蔽掉
+"$target/Zyo.app/Contents/MacOS/Zyo" --deploy 2>/dev/null || echo "词库编译失败，首次切换到字游时会自动部署"
 "$dir/register" "$target/Zyo.app"
 
 cat <<'EOF'
@@ -38,7 +41,6 @@ cat <<'EOF'
 2. 系统设置 → 通用 → 语言与地区 → 翻译语言：下载「简体中文」和「英语」
    （也可以在菜单栏输入法图标 → 设置… 里下载）
 3. 在输入法编辑页面打开「使用大写锁定键切换"ABC"输入法」，短按 Caps Lock 即可在字游和 ABC 之间切换。
-首次切换到字游时会部署词库，几秒内打字会提示「词库部署中」。
 如果输入法列表里找不到字游，注销重新登录一次。
 EOF
 
