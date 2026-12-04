@@ -14,6 +14,8 @@ let package = Package(
             // IMKit / Translation 的 SDK 类型缺少 Sendable 标注，严格并发检查会误报
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // 分发包里的图形安装器（安装字游.app），make dist 组装
+        .executableTarget(name: "ZyoInstaller"),
         .testTarget(
             name: "ZyoCoreTests",
             dependencies: ["ZyoCore"]

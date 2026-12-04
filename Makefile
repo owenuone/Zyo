@@ -38,7 +38,7 @@ TEST_FLAGS  := -Xswiftc -F$(CLT_DEV)/Frameworks -Xlinker -F$(CLT_DEV)/Frameworks
                -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 
 VERSION     := $(shell /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)
-DIST        := build/dist/$(APP_NAME)
+INSTALLER   := build/dist/安装字游.app
 
 .PHONY: build install dist uninstall log test clean clean-vendor
 
@@ -104,16 +104,21 @@ install: build
 	cp Resources/rime/default.custom.yaml "$(RIME_USER)/"
 	$(RIME_DEPLOY) --build "$(RIME_USER)" "$(INSTALL_DIR)/$(APP_NAME).app/Contents/Resources/rime-data" "$(RIME_USER)/build" 2>/dev/null
 
-# 给没装 Homebrew 的同事用：官方 librime 打包进 App，注册工具预编译，解压后 bash install.sh
+# 给没装 Homebrew 的同事用：官方 librime 打包进 App，放进图形安装器（安装字游.app），zip 里只有这一个 App
 dist: build $(LIBRIME)
 	rm -rf build/dist
-	mkdir -p $(DIST)
-	cp -R $(APP) $(DIST)/
-	Scripts/bundle_dylibs.sh $(DIST)/$(APP_NAME).app $(LIBRIME)/lib
-	@# 不指定 target 时最低版本等于本机系统，与 install.sh 检查的 macOS 26 对不上
-	swiftc -O -target arm64-apple-macos26.0 Scripts/register.swift -o $(DIST)/register
-	cp Scripts/install.sh $(DIST)/
-	cd build/dist && ditto -c -k --norsrc --keepParent $(APP_NAME) ../$(APP_NAME)-$(VERSION).zip
+	mkdir -p "$(INSTALLER)/Contents/MacOS" "$(INSTALLER)/Contents/Resources"
+	cp -R $(APP) "$(INSTALLER)/Contents/Resources/"
+	Scripts/bundle_dylibs.sh "$(INSTALLER)/Contents/Resources/$(APP_NAME).app" $(LIBRIME)/lib
+	cp .build/release/ZyoInstaller "$(INSTALLER)/Contents/MacOS/"
+	cp Resources/Installer/Info.plist "$(INSTALLER)/Contents/"
+	/usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $(VERSION)" \
+		-c "Add :CFBundleVersion string $(VERSION)" "$(INSTALLER)/Contents/Info.plist"
+	cp Resources/AppIcon.icns "$(INSTALLER)/Contents/Resources/"
+	@# 吉祥物显示为 168pt，512px 足够
+	sips -Z 512 design/ziyou/png/head-1024.png --out "$(INSTALLER)/Contents/Resources/head.png" >/dev/null
+	codesign --force --sign - "$(INSTALLER)"
+	ditto -c -k --norsrc --keepParent "$(INSTALLER)" build/$(APP_NAME)-$(VERSION).zip
 	@echo "已生成 build/$(APP_NAME)-$(VERSION).zip"
 
 uninstall:
