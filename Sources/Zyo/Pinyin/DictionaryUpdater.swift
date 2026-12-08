@@ -26,7 +26,8 @@ final class DictionaryUpdater {
 
     /// App 升级后自带词典可能比下载的新，这时删掉下载的词典。须在 rime 初始化前调用
     static func removeStaleDictionaries() {
-        if let installed = Preferences.dictionaryUpdatedAt, let bundled = bundledDate, bundled < installed { return }
+        // 读不到自带词典日期时无从比较，保留下载的词典
+        if let installed = Preferences.dictionaryUpdatedAt, bundledDate.map({ $0 < installed }) ?? true { return }
         guard FileManager.default.fileExists(atPath: dictsURL.path) || Preferences.dictionaryUpdatedAt != nil else { return }
         try? FileManager.default.removeItem(at: dictsURL)
         Preferences.dictionaryUpdatedAt = nil

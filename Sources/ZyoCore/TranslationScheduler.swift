@@ -45,6 +45,8 @@ public final class TranslationScheduler {
 
     /// 输入变化后调用；同一原文已在请求中就不重发
     public func request(_ source: String, direction: Direction) {
+        // 没有可翻译的内容（如拼音没有候选）时译文行本就留空，不必请求
+        guard !source.trimmingCharacters(in: .whitespaces).isEmpty else { return reset() }
         // 等译文期间输入变了，不能把新输入的译文自动上屏
         if source != requestedSource { cancelCommitWait() }
         schedule(source, direction: direction, immediate: false)

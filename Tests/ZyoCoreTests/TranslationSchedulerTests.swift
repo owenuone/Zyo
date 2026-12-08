@@ -202,3 +202,16 @@ private final class Harness {
     await h.clock.fire(debounce)
     #expect(h.translator.requests == ["猫", "猫"])
 }
+
+@MainActor @Test func emptySourceIsNotRequested() async {
+    let h = Harness()
+    await h.request("猫")
+    await h.request(" ")
+    await h.clock.fire(debounce)
+    #expect(h.translator.requests.isEmpty)
+    #expect(h.results.isEmpty)
+    // 清空后再打回同一原文仍会请求
+    await h.request("猫")
+    await h.clock.fire(debounce)
+    #expect(h.translator.requests == ["猫"])
+}

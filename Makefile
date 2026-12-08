@@ -11,6 +11,7 @@ export SDKROOT ?= $(SDK_26_5)
 endif
 # 用 = 延迟求值，只有 make install 才调用 brew
 RIME_DEPLOY  = $(shell brew --prefix librime)/bin/rime_deployer
+LSREGISTER  := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 # 雾凇拼音固定版本，升级时改这里后执行 make clean-vendor build
 RIME_ICE_REV := da1fbe602e38f26db846fa10120ee64c2b0324c0
 # 上面提交的时间，写进 Info.plist，在线更新词典时用来判断是否有新版本
@@ -98,6 +99,8 @@ install: build
 	sudo mkdir -p "$(INSTALL_DIR)"
 	sudo cp -R $(APP) "$(INSTALL_DIR)/"
 	rm -rf "$(OLD_INSTALL_DIR)/$(APP_NAME).app"
+	@# 卸载后再装到同一路径时 LaunchServices 仍记着 App 已删除，系统启动不了字游，重新登记（同安装器的 LSRegisterURL）
+	$(LSREGISTER) -f "$(INSTALL_DIR)/$(APP_NAME).app"
 	swift Scripts/register.swift "$(INSTALL_DIR)/$(APP_NAME).app"
 	@# 预先编译词库，首次切换到输入法时无需等待部署
 	mkdir -p "$(RIME_USER)"
