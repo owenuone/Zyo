@@ -120,4 +120,6 @@ make log        # 查看实时日志
 
 ## 许可证
 
-[GPL-3.0](LICENSE)。安装包内打包了 GPL-3.0 授权的雾凇拼音、五笔 98 和新世纪五笔词库，因此本项目同样采用 GPL-3.0。
+字游自己的代码采用 [MIT](LICENSE)。
+
+安装包里附带的第三方组件各自保留原许可证：雾凇拼音、五笔 98、新世纪五笔的方案和词库为 GPL-3.0，极点五笔 86 为 Apache-2.0，librime 及其插件为 BSD-3-Clause。词库是 librime 运行时读取的数据文件，不与字游的代码链接。完整清单和版权声明见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。

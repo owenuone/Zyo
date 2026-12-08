@@ -77,6 +77,7 @@ build: $(RIME_ICE) $(WUBI) $(WUBI98) $(WUBI06)
 	cp Resources/Info.plist $(APP)/Contents/
 	/usr/libexec/PlistBuddy -c "Add :ZyoDictionaryDate string $(RIME_ICE_DATE)" $(APP)/Contents/Info.plist
 	cp Resources/icon.tiff Resources/AppIcon.icns Resources/rime/default.custom.yaml $(APP)/Contents/Resources/
+	cp LICENSE THIRD_PARTY_LICENSES.md $(APP)/Contents/Resources/
 	cp -R Resources/en.lproj Resources/zh-Hans.lproj $(APP)/Contents/Resources/
 	rsync -a --exclude others --exclude build --exclude '*.md' --exclude '.*' \
 		--exclude squirrel.yaml --exclude weasel.yaml --exclude t9.schema.yaml --exclude recipe.yaml \
