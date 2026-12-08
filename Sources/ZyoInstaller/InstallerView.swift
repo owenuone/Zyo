@@ -49,10 +49,29 @@ struct InstallerView: View {
                 .frame(height: 96)
                 .padding(.top, 34)
             }
-        case .installed:
+        case .awaitingApproval:
+            VStack(spacing: 0) {
+                Header()
+                VStack(spacing: 14) {
+                    ProgressView().controlSize(.regular)
+                    Text("请在系统设置弹出的窗口中点「允许」，启用字游")
+                        .font(.system(size: 14)).foregroundStyle(.secondary)
+                }
+                .frame(height: 96)
+                .padding(.top, 34)
+                Button("跳过，稍后手动添加") { model.skipApproval() }
+                    .buttonStyle(LinkButtonStyle())
+                    .padding(.top, 8)
+            }
+        case .installed(let enabled):
             VStack(spacing: 0) {
                 Text("安装完成").font(.system(size: 28, weight: .semibold)).foregroundStyle(ink)
-                NextStep().padding(.top, 20)
+                if enabled {
+                    Text("字游已启用，现在就可以打字")
+                        .font(.system(size: 15)).foregroundStyle(ink.opacity(0.8)).padding(.top, 14)
+                } else {
+                    NextStep().padding(.top, 20)
+                }
                 Button("完成") { NSApp.terminate(nil) }
                     .buttonStyle(PillButtonStyle())
                     .keyboardShortcut(.defaultAction)

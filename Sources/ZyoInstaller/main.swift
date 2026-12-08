@@ -28,6 +28,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
+// 供 Installer.runFresh 调用：在新进程里查询启用状态 / 选中字游，退出码 0 = 成功
+if CommandLine.arguments.contains(Installer.checkEnabledArgument) {
+    exit(Installer.isEnabled ? 0 : 1)
+}
+if CommandLine.arguments.contains(Installer.selectArgument) {
+    exit(Installer.selectInThisProcess() ? 0 : 1)
+}
+
 let app = NSApplication.shared
 let menu = NSMenu()
 let appItem = NSMenuItem()
