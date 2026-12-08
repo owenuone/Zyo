@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Direction: String, CaseIterable, Sendable {
+public enum Direction: CaseIterable, Sendable {
     case chineseToForeign
     case foreignToChinese
 }

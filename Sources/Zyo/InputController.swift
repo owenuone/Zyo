@@ -71,8 +71,8 @@ final class InputController: IMKInputController {
     }
 
     nonisolated override func deactivateServer(_ sender: Any!) {
+        // commitComposition 无论是否在输入都会 reset
         commitComposition(sender)
-        MainActor.assumeIsolated { reset() }
         super.deactivateServer(sender)
     }
 
@@ -192,7 +192,7 @@ final class InputController: IMKInputController {
         case .commitTranslation:
             commitTranslation(client)
         case .cancel:
-            client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: Self.notFound)
+            clearMarkedText(client)
             reset()
         }
         return true
@@ -292,6 +292,10 @@ final class InputController: IMKInputController {
         panel.show(panelModel(), cursorRect: cursorRect(of: client))
     }
 
+    private func clearMarkedText(_ client: IMKTextInput) {
+        client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: Self.notFound)
+    }
+
     private func cursorRect(of client: IMKTextInput) -> NSRect {
         var rect = NSRect.zero
         _ = client.attributes(forCharacterIndex: 0, lineHeightRectangle: &rect)
@@ -335,9 +339,7 @@ final class InputController: IMKInputController {
 
     private func switchDirection(to direction: Direction, client: IMKTextInput?) {
         guard direction != composer.direction else { return }
-        if composer.isComposing {
-            client?.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: Self.notFound)
-        }
+        if composer.isComposing, let client { clearMarkedText(client) }
         reset()
         composer = makeComposer(for: direction)
     }

@@ -55,8 +55,9 @@ enum Preferences {
 
     static var foreignLanguage: String {
         get {
-            let stored = UserDefaults.standard.string(forKey: foreignLanguageKey)
-            return foreignLanguages.contains { $0 == stored } ? stored! : foreignLanguages[0]
+            guard let stored = UserDefaults.standard.string(forKey: foreignLanguageKey),
+                  foreignLanguages.contains(stored) else { return foreignLanguages[0] }
+            return stored
         }
         set { UserDefaults.standard.set(newValue, forKey: foreignLanguageKey) }
     }
@@ -72,8 +73,9 @@ enum Preferences {
 
     static var schemeID: String {
         get {
-            let stored = UserDefaults.standard.string(forKey: schemeKey)
-            return schemes.contains { $0.id == stored } ? stored! : schemes[0].id
+            guard let stored = UserDefaults.standard.string(forKey: schemeKey),
+                  schemes.contains(where: { $0.id == stored }) else { return schemes[0].id }
+            return stored
         }
         set { UserDefaults.standard.set(newValue, forKey: schemeKey) }
     }

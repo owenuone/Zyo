@@ -60,21 +60,7 @@ enum Installer {
     /// 以当前用户身份编译词库到 ~/Library/Application Support/Zyo，空目录约 10s
     @discardableResult
     static func deploy() async -> Bool {
-        let executable = target.appendingPathComponent("Contents/MacOS/Zyo")
-        return await Task.detached {
-            let process = Process()
-            process.executableURL = executable
-            process.arguments = ["--deploy"]
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            do {
-                try process.run()
-            } catch {
-                return false
-            }
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        }.value
+        await run(target.appendingPathComponent("Contents/MacOS/Zyo"), ["--deploy"])
     }
 
     @MainActor
@@ -114,7 +100,7 @@ enum Installer {
     static func enable(timeout: Duration, skipped: () -> Bool) async -> Bool {
         let clock = ContinuousClock()
         let clipboard = Clipboard.save()
-        kill("pboard")
+        await kill("pboard")
         let firstKill = clock.now
         try? await Task.sleep(for: .seconds(1))
         let registered = TISRegisterInputSource(target as CFURL) == noErr
@@ -143,12 +129,12 @@ enum Installer {
             try? await Task.sleep(until: firstKill + .seconds(10))
             // 重新保存：等待期间用户可能又复制了东西
             let latest = Clipboard.save()
-            kill("pboard")
+            await kill("pboard")
             try? await Task.sleep(for: .seconds(1))
             latest.restore()
         }
         log.notice("结束 TextInputMenuAgent，当前 \(currentSourceID, privacy: .public)")
-        kill("TextInputMenuAgent")
+        await kill("TextInputMenuAgent")
         // 等 TextInputMenuAgent 重启完再选中（卸载后重装时它重启才把字游写进配置文件）
         try? await Task.sleep(for: .seconds(1))
         await select()
@@ -209,16 +195,7 @@ enum Installer {
     @discardableResult
     private static func runFresh(_ argument: String) async -> Bool {
         guard let executable = Bundle.main.executableURL else { return false }
-        return await Task.detached {
-            let process = Process()
-            process.executableURL = executable
-            process.arguments = [argument]
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            guard (try? process.run()) != nil else { return false }
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        }.value
+        return await run(executable, [argument])
     }
 
     /// 直接读 HIToolbox 偏好文件：用户点允许后系统经 writeconfig 直接写这个文件，
@@ -247,13 +224,23 @@ enum Installer {
     }
 
     /// 结束当前用户的系统进程，launchd 会按需重新拉起
-    private static func kill(_ name: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
-        process.arguments = ["-9", name]
-        process.standardError = FileHandle.nullDevice
-        try? process.run()
-        process.waitUntilExit()
+    private static func kill(_ name: String) async {
+        await run(URL(fileURLWithPath: "/usr/bin/killall"), ["-9", name])
+    }
+
+    /// 运行命令并在后台线程等它退出，返回退出码是否为 0
+    @discardableResult
+    private static func run(_ executable: URL, _ arguments: [String]) async -> Bool {
+        await Task.detached {
+            let process = Process()
+            process.executableURL = executable
+            process.arguments = arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            guard (try? process.run()) != nil else { return false }
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        }.value
     }
 
     /// 弹出系统的管理员密码框执行 shell 脚本；用 NSAppleScript 而不是 osascript 进程，密码框才会显示安装器的名字

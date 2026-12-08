@@ -3,14 +3,11 @@ APP         := build/$(APP_NAME).app
 # 装在 ~/Library 的输入法在安全输入（Secure Input）打开时会被系统置灰，必须装到 /Library
 INSTALL_DIR := /Library/Input Methods
 OLD_INSTALL_DIR := $(HOME)/Library/Input Methods
-RIME_USER   := $(HOME)/Library/Application Support/Zyo/rime
 # CLT 27.0（2026-10）的 SDK 把 SwiftUI @State 改成宏，却没带 SwiftUIMacros 插件，编译失败；暂用 26.5 SDK（CLT 27.2 仍未修复，2026-11-05 验证）
 SDK_26_5    := /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 ifneq ($(wildcard $(SDK_26_5)),)
 export SDKROOT ?= $(SDK_26_5)
 endif
-# 用 = 延迟求值，只有 make install 才调用 brew
-RIME_DEPLOY  = $(shell brew --prefix librime)/bin/rime_deployer
 LSREGISTER  := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 # 雾凇拼音固定版本，升级时改这里后执行 make clean-vendor build
 RIME_ICE_REV := da1fbe602e38f26db846fa10120ee64c2b0324c0
@@ -102,10 +99,8 @@ install: build
 	@# 卸载后再装到同一路径时 LaunchServices 仍记着 App 已删除，系统启动不了字游，重新登记（同安装器的 LSRegisterURL）
 	$(LSREGISTER) -f "$(INSTALL_DIR)/$(APP_NAME).app"
 	swift Scripts/register.swift "$(INSTALL_DIR)/$(APP_NAME).app"
-	@# 预先编译词库，首次切换到输入法时无需等待部署
-	mkdir -p "$(RIME_USER)"
-	cp Resources/rime/default.custom.yaml "$(RIME_USER)/"
-	$(RIME_DEPLOY) --build "$(RIME_USER)" "$(INSTALL_DIR)/$(APP_NAME).app/Contents/Resources/rime-data" "$(RIME_USER)/build" 2>/dev/null
+	@# 预先编译词库，首次切换到输入法时无需等待部署；与图形安装器相同
+	"$(INSTALL_DIR)/$(APP_NAME).app/Contents/MacOS/$(APP_NAME)" --deploy
 
 # 给没装 Homebrew 的同事用：官方 librime 打包进 App，放进图形安装器（安装字游.app），zip 里只有这一个 App
 dist: build $(LIBRIME)
