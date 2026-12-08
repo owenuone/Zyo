@@ -54,8 +54,11 @@ final class InputController: IMKInputController {
         MainActor.assumeIsolated {
             syncSettings()
             DictionaryUpdater.shared.updateIfDue()
+            // 激活期间客户端在同步等待 activateServer 返回，此时查询光标位置会互等卡死，推迟到返回之后
             if let notice = DictionaryUpdater.shared.takeNotice(), let client = sender as? IMKTextInput {
-                panel.flash(notice, symbol: "books.vertical", cursorRect: cursorRect(of: client))
+                Task { @MainActor in
+                    panel.flash(notice, symbol: "books.vertical", cursorRect: cursorRect(of: client))
+                }
             }
         }
     }
