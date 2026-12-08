@@ -122,4 +122,6 @@ make log        # 查看实时日志
 
 字游自己的代码采用 [MIT](LICENSE)。
 
+**名称与品牌素材除外**：「字游」「Zyo」名称，以及 App 图标、菜单栏图标、吉祥物和表情（`design/`、`Resources/AppIcon.icns`、`Resources/icon.tiff`）保留所有权利，不在 MIT 授权范围内。介绍、评测或链接本项目时可以使用；原样转发官方发布的安装包也可以。fork 或衍生项目请换用其他名称和图标，以免用户误认为是字游官方版本。
+
 安装包里附带的第三方组件各自保留原许可证：雾凇拼音、五笔 98、新世纪五笔的方案和词库为 GPL-3.0，极点五笔 86 为 Apache-2.0，librime 及其插件为 BSD-3-Clause。词库是 librime 运行时读取的数据文件，不与字游的代码链接。完整清单和版权声明见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
