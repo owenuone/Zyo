@@ -36,7 +36,7 @@ final class RimeRuntime {
         Task { await finishMaintenance() }
     }
 
-    /// 命令行 `Zyo --deploy`：在前台编译词库后返回，install.sh 安装时调用，首次切换到字游时就不用等部署
+    /// 命令行 `Zyo --deploy`：在前台编译词库后返回，图形安装器和 make install 调用，首次切换到字游时就不用等部署
     func deployInForeground() -> Bool {
         guard initialize() else { return false }
         if rimeAPI.start_maintenance(1) != 0 {

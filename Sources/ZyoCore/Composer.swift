@@ -75,19 +75,19 @@ public protocol ConversionEngine: AnyObject {
     func clear()
 }
 
-/// 输入状态机。中→英模式由 ConversionEngine 提供候选；英→中模式唯一候选就是原始英文。
+/// 输入状态机。中→外模式由 ConversionEngine 提供候选；外→中模式唯一候选就是原始外语输入。
 @MainActor
 public struct Composer {
     public let direction: Direction
     private let engine: (any ConversionEngine)?
-    private var englishInput = ""
+    private var foreignInput = ""
     /// 句子缓冲：选中的候选先攒在这里，不立即上屏，便于连续选词组成长句再整句翻译
     private var sentence = ""
     public var buffersSentence: Bool
     public private(set) var focus: Focus = .candidates
     public private(set) var translation: TranslationState = .none
 
-    /// engine 为 nil 时为英→中模式
+    /// engine 为 nil 时为外→中模式
     public init(engine: (any ConversionEngine)? = nil, buffersSentence: Bool = false) {
         self.engine = engine
         self.buffersSentence = buffersSentence
@@ -95,18 +95,18 @@ public struct Composer {
     }
 
     public var isComposing: Bool {
-        guard let engine else { return !englishInput.isEmpty }
+        guard let engine else { return !foreignInput.isEmpty }
         return engine.state.isComposing || !sentence.isEmpty
     }
 
     public var markedText: String {
-        guard let engine else { return englishInput }
+        guard let engine else { return foreignInput }
         return sentence + engine.state.preedit
     }
 
-    /// 原样按键，切到直接英文时上屏（拼音模式下误打的英文单词可以这样直接出）
+    /// 原样按键，按 Caps Lock 时上屏（拼音模式下误打的英文单词可以这样直接出）
     public var rawInput: String {
-        guard let engine else { return englishInput }
+        guard let engine else { return foreignInput }
         return sentence + engine.state.rawInput
     }
 
@@ -116,7 +116,7 @@ public struct Composer {
             if engine.state.isComposing { return engine.state.candidates }
             return sentence.isEmpty ? [] : [sentence]
         }
-        return englishInput.isEmpty ? [] : [englishInput]
+        return foreignInput.isEmpty ? [] : [foreignInput]
     }
 
     public var highlightedIndex: Int {
@@ -126,7 +126,7 @@ public struct Composer {
 
     /// 待提交文本 = 句子缓冲 + 已确认分段 + 当前高亮候选，也是译文行翻译的对象。
     public var pendingText: String {
-        guard let state = engine?.state else { return englishInput }
+        guard let state = engine?.state else { return foreignInput }
         guard state.isComposing else { return sentence }
         let highlighted = state.candidates.indices.contains(state.highlightedIndex)
             ? state.candidates[state.highlightedIndex] : ""
@@ -144,7 +144,7 @@ public struct Composer {
     }
 
     public mutating func handle(_ key: Key) -> ComposerAction {
-        guard let engine else { return handleEnglish(key) }
+        guard let engine else { return handleForeign(key) }
         return handlePinyin(key, engine: engine)
     }
 
@@ -163,7 +163,7 @@ public struct Composer {
 
     /// 系统要求结束输入（如点击别处）时应上屏的文本。
     public mutating func forceCommitText() -> String {
-        guard let engine else { return englishInput }
+        guard let engine else { return foreignInput }
         return sentence + (engine.commitComposition() ?? "")
     }
 
@@ -179,14 +179,14 @@ public struct Composer {
     }
 
     public mutating func reset() {
-        englishInput = ""
+        foreignInput = ""
         sentence = ""
         focus = .candidates
         translation = .none
         engine?.clear()
     }
 
-    // MARK: 中→英
+    // MARK: 中→外
 
     private mutating func handlePinyin(_ key: Key, engine: any ConversionEngine) -> ComposerAction {
         if focus == .translation {
@@ -295,12 +295,12 @@ public struct Composer {
         return handled || wasComposing ? .cancel : .passThrough
     }
 
-    // MARK: 英→中
+    // MARK: 外→中
 
-    private mutating func handleEnglish(_ key: Key) -> ComposerAction {
+    private mutating func handleForeign(_ key: Key) -> ComposerAction {
         guard isComposing else {
             if case let .character(c) = key, c.isASCII, c.isLetter {
-                englishInput.append(c)
+                foreignInput.append(c)
                 return .update
             }
             return .passThrough
@@ -308,17 +308,17 @@ public struct Composer {
 
         switch key {
         case let .character(c):
-            englishInput.append(c)
+            foreignInput.append(c)
             focus = .candidates
             return .update
         case .space:
             if focus == .translation { return .commitTranslation }
-            englishInput.append(" ")
+            foreignInput.append(" ")
             return .update
         case .backspace:
-            englishInput.removeLast()
+            foreignInput.removeLast()
             focus = .candidates
-            if englishInput.isEmpty {
+            if foreignInput.isEmpty {
                 reset()
                 return .cancel
             }

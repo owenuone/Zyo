@@ -12,7 +12,7 @@ final class SettingsWindowController {
     func show() {
         let window = window ?? makeWindow()
         self.window = window
-        // 每次打开重建视图，确保显示的是最新设置（输入法菜单里也能改方案）
+        // 每次打开重建视图，确保显示的是 UserDefaults 里的最新设置
         let hosting = NSHostingController(rootView: SettingsView())
         window.contentViewController = hosting
         // 先按 SwiftUI 内容定好尺寸再居中，否则用的是 0×0 的初始尺寸
