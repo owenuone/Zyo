@@ -114,8 +114,8 @@ dist: build $(LIBRIME)
 	/usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $(VERSION)" \
 		-c "Add :CFBundleVersion string $(VERSION)" "$(INSTALLER)/Contents/Info.plist"
 	cp Resources/AppIcon.icns "$(INSTALLER)/Contents/Resources/"
-	@# 吉祥物显示为 168pt，512px 足够
-	sips -Z 512 design/ziyou/png/head-1024.png --out "$(INSTALLER)/Contents/Resources/head.png" >/dev/null
+	@# 吉祥物按安装状态换表情，显示为 140pt，512px 足够
+	cp design/ziyou/png/face-*.png "$(INSTALLER)/Contents/Resources/"
 	codesign --force --sign - "$(INSTALLER)"
 	ditto -c -k --norsrc --keepParent "$(INSTALLER)" build/$(APP_NAME)-$(VERSION).zip
 	@echo "已生成 build/$(APP_NAME)-$(VERSION).zip"

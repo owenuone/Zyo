@@ -4,11 +4,25 @@ import Observation
 @MainActor
 @Observable
 final class InstallerModel {
-    enum Phase {
+    /// 安装的三步，界面上显示为进度
+    enum Step: Int, CaseIterable {
+        case copy, deploy, enable
+
+        var title: String {
+            switch self {
+            case .copy: "安装"
+            case .deploy: "编译词库"
+            case .enable: "启用"
+            }
+        }
+    }
+
+    enum Phase: Equatable {
         case ready
-        case working(String)
-        /// 等用户在系统设置弹出的「允许"安装字游"启用"字游"？」里点允许
+        case installing(Step)
+        /// 启用这一步里，等用户在系统设置弹出的「允许"安装字游"启用"字游"？」里点允许
         case awaitingApproval
+        case uninstalling
         /// enabled 为 false 时（超时、点了不允许或跳过）要注销后手动添加
         case installed(enabled: Bool)
         case uninstalled
@@ -25,21 +39,27 @@ final class InstallerModel {
         return installedVersion == version ? "重新安装" : "立即更新"
     }
 
+    var versionText: String {
+        guard let installedVersion else { return "版本 \(version)" }
+        return installedVersion == version ? "已安装 \(version)" : "\(installedVersion) → \(version)"
+    }
+
     func install() async {
         guard let source = Installer.bundledApp else {
             phase = .failed(Installer.Failure.missingBundle.localizedDescription)
             return
         }
-        phase = .working("正在安装…")
+        phase = .installing(.copy)
         // 让界面先刷新，再弹出会阻塞主线程的密码框
         try? await Task.sleep(for: .milliseconds(50))
         do {
             try Installer.copy(from: source)
-            phase = .working("正在编译词库，约 10 秒…")
+            phase = .installing(.deploy)
             // 编译失败也不影响使用，首次切换到字游时会自动重新编译
             await Installer.deploy()
             let enabled: Bool
             if Installer.isEnabled {
+                phase = .installing(.enable)
                 try Installer.register()
                 await Installer.select()
                 enabled = true
@@ -64,7 +84,7 @@ final class InstallerModel {
     }
 
     func uninstall() async {
-        phase = .working("正在卸载…")
+        phase = .uninstalling
         try? await Task.sleep(for: .milliseconds(50))
         do {
             try Installer.uninstall()

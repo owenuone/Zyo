@@ -12,15 +12,40 @@ struct InstallerView: View {
         ZStack {
             Background()
             VStack(spacing: 0) {
-                Mascot()
-                    .padding(.top, 52)
-                content
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 28)
+                Mascot(face: face)
+                titles.padding(.top, 22)
+                content.padding(.top, 26)
             }
+            // 各页内容高度不同，整体居中；换页时平滑移动
+            .animation(.easeInOut(duration: 0.25), value: model.phase)
         }
-        .frame(width: 600, height: 560)
+        .frame(width: 600, height: 500)
         .preferredColorScheme(.light)
+    }
+
+    /// 吉祥物表情随状态变化
+    private var face: Mascot.Face {
+        switch model.phase {
+        case .ready: .happy
+        case .installing, .awaitingApproval, .uninstalling, .failed: .thinking
+        case .installed(let enabled): enabled ? .excited : .happy
+        case .uninstalled: .sleeping
+        }
+    }
+
+    private var titles: some View {
+        let (title, subtitle): (String, String) = switch model.phase {
+        case .ready: ("字游输入法", "边打字边翻译的 macOS 输入法 · 完全离线")
+        case .installing, .awaitingApproval: ("正在安装", "请稍候，不要关闭这个窗口")
+        case .uninstalling: ("正在卸载", "请稍候")
+        case .installed(let enabled): ("安装完成", enabled ? "字游已启用，现在就可以打字" : "还差最后一步")
+        case .uninstalled: ("字游已卸载", "词库和输入习惯保留在本机，重新安装后接着用")
+        case .failed: ("没有完成", "可以重试一次")
+        }
+        return VStack(spacing: 8) {
+            Text(title).font(.system(size: 28, weight: .semibold)).foregroundStyle(ink)
+            Text(subtitle).font(.system(size: 14)).foregroundStyle(ink.opacity(0.6))
+        }
     }
 
     @ViewBuilder
@@ -28,127 +53,182 @@ struct InstallerView: View {
         switch model.phase {
         case .ready:
             VStack(spacing: 0) {
-                Header()
+                VersionTag(text: model.versionText)
                 Button(model.installTitle) { Task { await model.install() } }
                     .buttonStyle(PillButtonStyle())
                     .keyboardShortcut(.defaultAction)
-                    .padding(.top, 44)
+                    .padding(.top, 22)
                 if model.installedVersion != nil {
-                    Button("直接卸载") { Task { await model.uninstall() } }
+                    Button("卸载字游") { Task { await model.uninstall() } }
                         .buttonStyle(LinkButtonStyle())
-                        .padding(.top, 22)
+                        .padding(.top, 16)
                 }
             }
-        case .working(let step):
-            VStack(spacing: 0) {
-                Header()
-                VStack(spacing: 14) {
-                    ProgressView().controlSize(.regular)
-                    Text(step).font(.system(size: 14)).foregroundStyle(.secondary)
-                }
-                .frame(height: 96)
-                .padding(.top, 34)
+        case .installing(let step):
+            VStack(spacing: 18) {
+                StepsView(current: step)
+                Text(step == .deploy ? "正在编译词库，约 10 秒" : "")
+                    .font(.system(size: 13)).foregroundStyle(ink.opacity(0.5))
             }
         case .awaitingApproval:
-            VStack(spacing: 0) {
-                Header()
-                VStack(spacing: 14) {
-                    ProgressView().controlSize(.regular)
-                    Text("请在系统设置弹出的窗口中点「允许」，启用字游")
-                        .font(.system(size: 14)).foregroundStyle(.secondary)
-                }
-                .frame(height: 96)
-                .padding(.top, 34)
+            VStack(spacing: 18) {
+                StepsView(current: .enable)
+                Notice(
+                    symbol: "hand.tap.fill", tint: deepTeal,
+                    title: "请在系统设置弹出的窗口中点「允许」",
+                    detail: "允许后字游会自动启用，无需注销"
+                )
                 Button("跳过，稍后手动添加") { model.skipApproval() }
                     .buttonStyle(LinkButtonStyle())
-                    .padding(.top, 8)
             }
+        case .uninstalling:
+            ProgressView().controlSize(.regular)
         case .installed(let enabled):
             VStack(spacing: 0) {
-                Text("安装完成").font(.system(size: 28, weight: .semibold)).foregroundStyle(ink)
-                if enabled {
-                    Text("字游已启用，现在就可以打字")
-                        .font(.system(size: 15)).foregroundStyle(ink.opacity(0.8)).padding(.top, 14)
-                } else {
-                    NextStep().padding(.top, 20)
+                if !enabled {
+                    Notice(
+                        symbol: "exclamationmark.circle.fill", tint: .orange,
+                        title: "注销并重新登录",
+                        detail: "然后在「系统设置 → 键盘 → 输入法」中添加字游"
+                    )
+                    .padding(.bottom, 22)
                 }
-                Button("完成") { NSApp.terminate(nil) }
-                    .buttonStyle(PillButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .padding(.top, 44)
+                doneButton
             }
         case .uninstalled:
-            VStack(spacing: 0) {
-                Text("字游已卸载").font(.system(size: 28, weight: .semibold)).foregroundStyle(ink)
-                Text("词库和输入习惯保留在本机，重新安装后接着用")
-                    .font(.system(size: 13)).foregroundStyle(.secondary).padding(.top, 10)
-                Button("完成") { NSApp.terminate(nil) }
-                    .buttonStyle(PillButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .padding(.top, 44)
-            }
+            doneButton
         case .failed(let message):
-            VStack(spacing: 0) {
-                Header()
-                Text(message)
-                    .font(.system(size: 13)).foregroundStyle(.red)
-                    .multilineTextAlignment(.center).frame(maxWidth: 420).padding(.top, 18)
+            VStack(spacing: 22) {
+                Notice(symbol: "xmark.octagon.fill", tint: .red, title: "出错了", detail: message)
                 Button("重试") { model.phase = .ready }
                     .buttonStyle(PillButtonStyle())
-                    .padding(.top, 22)
+            }
+        }
+    }
+
+    private var doneButton: some View {
+        Button("完成") { NSApp.terminate(nil) }
+            .buttonStyle(PillButtonStyle())
+            .keyboardShortcut(.defaultAction)
+    }
+}
+
+/// 版本号小标签，如「0.1.3 → 0.1.4」
+private struct VersionTag: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
+            .foregroundStyle(deepTeal)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(teal.opacity(0.15), in: Capsule())
+    }
+}
+
+/// 安装 → 编译词库 → 启用，已完成的打勾，当前步骤转圈
+private struct StepsView: View {
+    let current: InstallerModel.Step
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(InstallerModel.Step.allCases, id: \.self) { step in
+                if step != .copy {
+                    Capsule()
+                        .fill(step.rawValue <= current.rawValue ? deepTeal : ink.opacity(0.12))
+                        .frame(width: 56, height: 2)
+                        .padding(.top, 13)
+                }
+                VStack(spacing: 8) {
+                    StepDot(step: step, current: current)
+                    Text(step.title)
+                        .font(.system(size: 13, weight: step == current ? .semibold : .regular))
+                        .foregroundStyle(step.rawValue <= current.rawValue ? ink : ink.opacity(0.4))
+                }
+                .frame(width: 72)
             }
         }
     }
 }
 
-private struct Header: View {
+private struct StepDot: View {
+    let step: InstallerModel.Step
+    let current: InstallerModel.Step
+    @State private var spinning = false
+
     var body: some View {
-        VStack(spacing: 10) {
-            Text("字游输入法").font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(ink)
-            Text("边打字边翻译 · 适用于 macOS 26 或更高版本")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+        ZStack {
+            if step.rawValue < current.rawValue {
+                Circle().fill(deepTeal)
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+            } else if step == current {
+                Circle().fill(teal.opacity(0.15))
+                Circle()
+                    .trim(from: 0, to: 0.7)
+                    .stroke(deepTeal, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(spinning ? 360 : 0))
+                    .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: spinning)
+                    .onAppear { spinning = true }
+                Text("\(step.rawValue + 1)").font(.system(size: 12, weight: .semibold)).foregroundStyle(deepTeal)
+            } else {
+                Circle().strokeBorder(ink.opacity(0.15), lineWidth: 1.5)
+                Text("\(step.rawValue + 1)").font(.system(size: 12, weight: .medium)).foregroundStyle(ink.opacity(0.35))
+            }
         }
+        .frame(width: 28, height: 28)
     }
 }
 
-/// 安装完成后还要用户自己做的事，用色块突出，免得被当成普通说明略过
-private struct NextStep: View {
+/// 需要用户留意的提示：等待允许、还差一步、出错
+private struct Notice: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let detail: String
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "exclamationmark.circle.fill")
-                .font(.system(size: 22))
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("还差一步：注销并重新登录")
-                    .font(.system(size: 16, weight: .semibold))
+            Image(systemName: symbol)
+                .font(.system(size: 20))
+                .foregroundStyle(tint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(ink)
-                Text("然后在「系统设置 → 键盘 → 输入法」中添加字游")
-                    .font(.system(size: 14))
-                    .foregroundStyle(ink.opacity(0.8))
+                Text(detail)
+                    .font(.system(size: 13))
+                    .foregroundStyle(ink.opacity(0.7))
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 16)
-        .background(Color(red: 1.0, green: 0.95, blue: 0.88), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.orange.opacity(0.35)))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(width: 400)
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(tint.opacity(0.25)))
     }
 }
 
 private struct Mascot: View {
+    enum Face: String {
+        case happy, thinking, sleeping, excited
+    }
+
+    let face: Face
     @State private var floating = false
 
     var body: some View {
         Group {
-            if let url = Bundle.main.url(forResource: "head", withExtension: "png"),
+            if let url = Bundle.main.url(forResource: "face-\(face.rawValue)", withExtension: "png"),
                let image = NSImage(contentsOf: url) {
                 Image(nsImage: image).resizable().interpolation(.high)
             } else {
                 Image(nsImage: NSApp.applicationIconImage).resizable()
             }
         }
-        .frame(width: 168, height: 168)
+        .frame(width: 140, height: 140)
         .shadow(color: deepTeal.opacity(0.18), radius: 16, y: 10)
         .offset(y: floating ? -4 : 4)
         .animation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true), value: floating)
@@ -159,11 +239,11 @@ private struct Mascot: View {
 
 private struct Sparkles: View {
     private let items: [(x: CGFloat, y: CGFloat, size: CGFloat, color: Color)] = [
-        (-150, -30, 12, Color(red: 0.98, green: 0.75, blue: 0.82)),
-        (-125, 70, 18, Color(red: 0.80, green: 0.73, blue: 0.98)),
-        (140, -60, 11, Color(red: 0.55, green: 0.90, blue: 0.80)),
-        (165, 20, 13, Color(red: 0.98, green: 0.80, blue: 0.62)),
-        (120, 85, 22, Color(red: 0.98, green: 0.82, blue: 0.66)),
+        (-140, -20, 12, Color(red: 0.98, green: 0.75, blue: 0.82)),
+        (-115, 60, 16, Color(red: 0.80, green: 0.73, blue: 0.98)),
+        (130, -50, 11, Color(red: 0.55, green: 0.90, blue: 0.80)),
+        (150, 20, 13, Color(red: 0.98, green: 0.80, blue: 0.62)),
+        (110, 70, 18, Color(red: 0.98, green: 0.82, blue: 0.66)),
     ]
 
     var body: some View {
@@ -196,14 +276,14 @@ private struct Background: View {
 private struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 22, weight: .medium))
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 300, height: 64)
+            .frame(width: 240, height: 50)
             .background(
                 LinearGradient(colors: [teal, deepTeal], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: Capsule()
             )
-            .shadow(color: deepTeal.opacity(0.35), radius: 12, y: 6)
+            .shadow(color: deepTeal.opacity(0.3), radius: 10, y: 5)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .brightness(configuration.isPressed ? -0.05 : 0)
             .contentShape(Capsule())
@@ -213,8 +293,8 @@ private struct PillButtonStyle: ButtonStyle {
 private struct LinkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15))
-            .foregroundStyle(Color.secondary.opacity(configuration.isPressed ? 0.6 : 1))
+            .font(.system(size: 14))
+            .foregroundStyle(ink.opacity(configuration.isPressed ? 0.35 : 0.55))
             .contentShape(Rectangle())
     }
 }
