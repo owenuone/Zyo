@@ -43,7 +43,10 @@ Requires **Apple Silicon** and **macOS 26** or later. The installer and the sett
 
 1. Download `Zyo-<version>.zip` from [Releases](https://github.com/owenuone/Zyo/releases/latest) and unzip it
 2. Open **安装字游** (Install Zyo), click **立即安装** (Install Now) and enter your administrator password. Zyo is installed to `/Library/Input Methods`
-   - The installer is not notarized by Apple, so the first launch shows a warning that the developer cannot be verified. Go to **System Settings → Privacy & Security**, click **Open Anyway** under Security and confirm with your password (clicking Install Now asks for the password once more; this is expected)
+   - The installer is not notarized by Apple, so the first launch says it was not opened. Click **Done** (not Move to Trash). Then go to **System Settings → Privacy & Security**, click **Open Anyway** under Security, click **Open Anyway** again in the dialog and confirm with your password (clicking Install Now asks for the password once more; this is expected)
+
+     <img src="docs/images/gatekeeper-open-anyway.png" alt="The Open Anyway button in Privacy &amp; Security (Chinese system shown)" width="465">
+
 3. **Enable the input method**: during installation System Settings asks *Allow "安装字游" to enable "Zyo"?* — click **Allow**. You can start typing right away, no logout needed
    - If you clicked Don't Allow or skipped this step: log out and back in, then add it manually in System Settings → Keyboard → Input Sources → Edit → `+` → Chinese, Simplified → **Zyo**
 4. **Download the offline language packs**: input menu icon in the menu bar → 设置… (Settings…) → 翻译语言 (Translation language), then click 下载 (Download)
