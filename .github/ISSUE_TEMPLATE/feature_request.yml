@@ -1,0 +1,15 @@
+name: 功能建议 / Feature request
+description: 希望字游增加或改进的地方 / Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 遇到的问题 / Problem
+      description: 在什么场景下、现在哪里不方便
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 希望怎么改 / Suggestion

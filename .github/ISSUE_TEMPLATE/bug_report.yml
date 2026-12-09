@@ -1,0 +1,54 @@
+name: 问题反馈 / Bug report
+description: 字游用起来不对劲 / Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 在哪个 App 里、做了什么、期望什么、实际是什么。有截图或录屏更好。
+      placeholder: 在微信里打 nihao，候选窗没有出现译文……
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 字游版本 / Zyo version
+      description: 看下载的 zip 文件名，或在终端运行 `defaults read "/Library/Input Methods/Zyo.app/Contents/Info" CFBundleShortVersionString`
+      placeholder: 0.1.5
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS 版本 / macOS version
+      placeholder: macOS 26.6
+    validations:
+      required: true
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: 输入方案 / Input scheme
+      options:
+        - 全拼
+        - 小鹤双拼
+        - 微软双拼
+        - 自然码双拼
+        - 五笔 86
+        - 五笔 98
+        - 新世纪五笔
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: 外语 / Foreign language
+      placeholder: 英语
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志（可选）/ Log (optional)
+      description: |
+        出问题后马上在终端运行下面的命令，把输出贴在这里（请先检查里面有没有不想公开的内容）：
+        `log show --last 5m --predicate 'subsystem == "com.owen.inputmethod.Zyo"'`
+      render: text
