@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/owenuone/Zyo/releases/latest">下载</a> ·
-  <a href="#使用">使用</a> ·
-  <a href="#从源码编译">从源码编译</a>
+  <a href="#使用">使用</a>
 </p>
 
 打拼音时，候选窗第一行是候选词，第二行是**当前高亮候选的实时译文**。选候选就上屏中文，选译文就上屏外语。
@@ -82,36 +81,6 @@
 ## 隐私
 
 翻译全部在本机完成。唯一的联网操作是每天从 GitHub 下载雾凇拼音词库，不发送任何输入内容。
-
-## 卸载
-
-```bash
-killall Zyo; sudo rm -rf /Library/Input\ Methods/Zyo.app
-rm -rf ~/Library/Application\ Support/Zyo ~/Library/Logs/Zyo
-```
-
-然后在 系统设置 → 键盘 → 输入法 中移除字游。从源码安装的也可以用 `make uninstall` 代替第一行。
-
-## 从源码编译
-
-需要 [Homebrew](https://brew.sh) 和 Xcode Command Line Tools（`xcode-select --install`），不需要完整的 Xcode。
-
-```bash
-brew install librime
-git clone https://github.com/owenuone/Zyo.git
-cd Zyo
-make install
-```
-
-`make install` 会下载雾凇拼音和五笔词库、编译、安装到 `/Library/Input Methods/`（需要管理员密码），并预先编译词库。
-
-```bash
-make build      # 编译并组装 build/Zyo.app
-make install    # 安装并重启输入法进程
-make test       # 运行单元测试
-make dist       # 打包自带依赖的分发版 build/Zyo-<版本>.zip
-make log        # 查看实时日志
-```
 
 ## 致谢
 
