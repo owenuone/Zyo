@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  中文 · <a href="README.en.md">English</a><br>
   <a href="https://github.com/owenuone/Zyo/releases/latest">下载</a> ·
   <a href="#使用">使用</a>
 </p>
