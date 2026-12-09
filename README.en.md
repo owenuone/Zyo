@@ -82,6 +82,10 @@ The input scheme, sentence mode and foreign language are chosen in **input menu 
 
 All translation happens on your Mac. The only network access is a daily download of the rime-ice dictionary from GitHub; nothing you type is ever sent.
 
+## Feedback
+
+For questions and ideas, use [Discussions](https://github.com/owenuone/Zyo/discussions). To report a bug, open an [issue](https://github.com/owenuone/Zyo/issues/new/choose).
+
 ## Acknowledgements
 
 - [librime](https://github.com/rime/librime): the Rime input method engine (BSD-3-Clause)

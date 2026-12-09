@@ -83,6 +83,10 @@
 
 翻译全部在本机完成。唯一的联网操作是每天从 GitHub 下载雾凇拼音词库，不发送任何输入内容。
 
+## 反馈
+
+使用问题和想法请到 [Discussions](https://github.com/owenuone/Zyo/discussions) 交流，遇到 bug 请提 [Issue](https://github.com/owenuone/Zyo/issues/new/choose)。
+
 ## 致谢
 
 - [librime](https://github.com/rime/librime)：Rime 输入法引擎（BSD-3-Clause）
