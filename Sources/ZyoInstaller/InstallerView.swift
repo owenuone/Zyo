@@ -34,17 +34,19 @@ struct InstallerView: View {
     }
 
     private var titles: some View {
-        let (title, subtitle): (String, String) = switch model.phase {
+        let (title, subtitle): (String, String?) = switch model.phase {
         case .ready: ("字游输入法", "边打字边翻译的 macOS 输入法 · 完全离线")
         case .installing, .awaitingApproval: ("正在安装", "请稍候，不要关闭这个窗口")
         case .uninstalling: ("正在卸载", "请稍候")
-        case .installed(let enabled): ("安装完成", enabled ? "字游已启用，现在就可以打字" : "还差最后一步")
+        case .installed(let enabled): ("安装完成", enabled ? nil : "还差最后一步")
         case .uninstalled: ("字游已卸载", "词库和输入习惯保留在本机，重新安装后接着用")
         case .failed: ("没有完成", "可以重试一次")
         }
         return VStack(spacing: 8) {
             Text(title).font(.system(size: 28, weight: .semibold)).foregroundStyle(ink)
-            Text(subtitle).font(.system(size: 14)).foregroundStyle(ink.opacity(0.6))
+            if let subtitle {
+                Text(subtitle).font(.system(size: 14)).foregroundStyle(ink.opacity(0.6))
+            }
         }
     }
 
@@ -67,7 +69,7 @@ struct InstallerView: View {
         case .installing(let step):
             VStack(spacing: 18) {
                 StepsView(current: step)
-                Text(step == .deploy ? "正在编译词库，约 10 秒" : "")
+                Text(step == .deploy ? "正在编译词库" : "")
                     .font(.system(size: 13)).foregroundStyle(ink.opacity(0.5))
             }
         case .awaitingApproval:
