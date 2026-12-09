@@ -18,6 +18,10 @@
 打拼音时，候选窗第一行是候选词，第二行是**当前高亮候选的实时译文**。选候选就上屏中文，选译文就上屏外语。
 
 <p align="center">
+  <img src="docs/images/demo.gif" alt="边打字边翻译演示：打拼音出英文，单按 Shift 后打英文出中文" width="640">
+</p>
+
+<p align="center">
   <img src="docs/images/candidates-light.png" alt="选择候选词" width="440">
   <img src="docs/images/translation-dark.png" alt="选择译文" width="440">
 </p>
